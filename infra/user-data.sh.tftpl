@@ -1,0 +1,41 @@
+#!/bin/bash
+
+# Tells the system to run this file with the Bash shell.
+# User data only runs as a script if this first line is present.
+
+set -euxo pipefail
+
+# Safety settings for the whole script:
+#   -e           stop at the first command that fails
+#   -u           stop if an undefined variable is used
+#   -x           print each command before executing it
+#   -o           pipefail  stop if any command in a pipeline fails
+
+
+hostnamectl set-hostname "${hostname}"
+# Give each node a distinct name. k3s uses the hostname as the node name,
+# so the two VMs need different names to be told apart in "kubectl get nodes".
+# Terraform fills in the hostname value before the script reaches the VM.
+
+
+echo "127.0.1.1 ${hostname}" >> /etc/hosts
+# Add the new name to the local address book (/etc/hosts), so commands do not
+# print "unable to resolve host". ">>" adds to the end of the file;
+# a single ">" would replace the whole file.
+
+echo "preserve_hostname: true" > /etc/cloud/cloud.cfg.d/99-preserve-hostname.cfg
+# cloud-init (the tool that runs this script) can reset the hostname on a later
+# boot. This setting file tells it to leave the name alone. Block 7 stops and
+# starts a worker, so the name must survive. The 99- prefix makes it load last.
+
+apt-get update -y
+# Refresh Ubuntu's list of available packages. -y answers "yes" to any
+# question, because nobody is there to type.
+
+apt-get install -y curl jq
+# curl makes web requests (used for health checks).
+# jq reads and formats JSON.
+
+echo "bootstrap complete for ${hostname}" > /var/log/bootstrap-done
+# Marker file. This is the last line, so it only runs if every earlier command
+# succeeded. If this file exists later, the whole script finished.
