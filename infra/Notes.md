@@ -1,0 +1,1 @@
+Pinned K3s version: v1.37.3+k3s1
