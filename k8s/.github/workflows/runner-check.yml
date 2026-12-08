@@ -1,0 +1,18 @@
+name: runner-check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cluster-access:
+    runs-on: [self-hosted, k3s]
+    steps:
+      - name: Show where the job runs
+        run: |
+          whoami
+          hostname
+      - name: Reach the cluster
+        run: kubectl get nodes -o wide
